@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e14">
+  <title>GameDeck — PC Streaming Library</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090c12;
+      --panel: #111722;
+      --panel-2: #171f2d;
+      --panel-3: #202b3b;
+      --line: rgba(173, 193, 220, .13);
+      --text: #f3f6fb;
+      --muted: #9ba9bc;
+      --soft: #68788e;
+      --accent: #7c9cff;
+      --accent-2: #9a82ff;
+      --good: #55d6a0;
+      --warn: #e7b66b;
+      --danger: #ff7c86;
+      --shadow: 0 24px 70px rgba(0,0,0,.35);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background:
+        radial-gradient(ellipse at 76% -12%, rgba(104,126,255,.16), transparent 36%),
+        radial-gradient(ellipse at 0% 40%, rgba(104,209,190,.07), transparent 28%), var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1160px, calc(100% - 44px)); margin: 0 auto; padding: 24px 0 54px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding: 4px 0 28px; border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(145deg,#a1b6ff,#7769ee); color:#080d19; box-shadow:0 8px 26px rgba(124,156,255,.22); }
+    .brand-mark svg { width:23px; height:23px; }
+    .brand-name { font-size:15px; font-weight:850; letter-spacing:.13em; }
+    .brand-sub { color:var(--muted); font-size:10px; letter-spacing:.18em; margin-top:3px; }
+    .top-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; justify-content:flex-end; }
+    .pill { border:1px solid var(--line); color:var(--muted); padding:8px 11px; border-radius:999px; display:inline-flex; align-items:center; gap:7px; font-size:11px; letter-spacing:.07em; background:rgba(255,255,255,.025); }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--good); box-shadow:0 0 12px rgba(85,214,160,.6); }
+    .btn { border:1px solid var(--line); border-radius:12px; padding:10px 14px; color:var(--text); background:var(--panel-2); font-weight:700; font-size:13px; transition:.16s ease; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; }
+    .btn:hover { transform:translateY(-1px); background:var(--panel-3); border-color:rgba(173,193,220,.28); }
+    .btn.primary { color:#0a1020; border:0; background:linear-gradient(135deg,#a2b8ff,#8979ff); box-shadow:0 10px 25px rgba(124,156,255,.18); }
+    .btn.primary:hover { filter:brightness(1.06); }
+    .btn.ghost { background:transparent; }
+    .btn.danger { color:#ffb0b6; }
+    .btn.small { padding:7px 9px; border-radius:9px; font-size:11px; }
+    .hero { display:grid; grid-template-columns:1.2fr .8fr; gap:24px; align-items:stretch; padding:34px 0 28px; }
+    .hero-copy { padding:10px 0; }
+    .eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:.19em; color:#9cafff; font-weight:800; }
+    h1 { font-size:clamp(32px,5vw,52px); letter-spacing:-.055em; line-height:1.02; margin:13px 0 13px; max-width:650px; }
+    h1 span { color:#a8b7ff; }
+    .lead { max-width:610px; color:var(--muted); line-height:1.65; font-size:14px; margin:0; }
+    .host-card { border:1px solid var(--line); border-radius:18px; background:linear-gradient(145deg,rgba(25,35,52,.92),rgba(15,21,31,.92)); padding:18px; box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:space-between; min-height:190px; }
+    .host-head { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .host-label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.15em; }
+    .host-card h2 { font-size:19px; letter-spacing:-.03em; margin:7px 0 4px; }
+    .host-card p { margin:0; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+    .host-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+    .host-dot { font-size:11px; color:var(--good); display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .section-head { display:flex; align-items:end; justify-content:space-between; gap:14px; margin:12px 0 16px; }
+    .section-head h2 { margin:0; font-size:21px; letter-spacing:-.04em; }
+    .section-head p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+    .library-tools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .search { width:min(230px,48vw); border:1px solid var(--line); outline:0; background:var(--panel); color:var(--text); padding:10px 12px; border-radius:11px; font-size:12px; }
+    .search:focus, .field input:focus, .field select:focus { border-color:rgba(145,166,255,.75); box-shadow:0 0 0 3px rgba(124,156,255,.12); }
+    .network-switch { display:flex; gap:4px; padding:4px; border:1px solid var(--line); background:var(--panel); border-radius:11px; }
+    .network-switch button { border:0; color:var(--muted); background:transparent; border-radius:8px; padding:7px 10px; font-size:11px; font-weight:750; }
+    .network-switch button.active { color:var(--text); background:#29344a; box-shadow:inset 0 0 0 1px rgba(173,193,220,.12); }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; }
+    .game-card { min-height:170px; position:relative; overflow:hidden; border:1px solid var(--line); border-radius:17px; background:linear-gradient(145deg,rgba(25,34,49,.98),rgba(14,19,29,.98)); padding:17px; display:flex; flex-direction:column; transition:.18s ease; }
+    .game-card:hover { transform:translateY(-3px); border-color:rgba(151,171,255,.42); box-shadow:0 14px 35px rgba(0,0,0,.22); }
+    .game-card::after { content:""; position:absolute; width:150px; height:150px; right:-60px; top:-72px; background:radial-gradient(circle,rgba(125,143,255,.16),transparent 68%); pointer-events:none; }
+    .card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; position:relative; z-index:1; }
+    .game-icon { width:46px; height:46px; display:grid; place-items:center; border-radius:13px; border:1px solid rgba(255,255,255,.09); background:rgba(255,255,255,.045); font-size:24px; }
+    .game-actions { display:flex; gap:5px; }
+    .icon-btn { width:29px; height:29px; display:grid; place-items:center; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--soft); }
+    .icon-btn:hover { color:var(--text); background:rgba(255,255,255,.07); border-color:var(--line); }
+    .game-title { font-size:16px; font-weight:800; letter-spacing:-.025em; margin:17px 0 4px; overflow-wrap:anywhere; }
+    .game-meta { color:var(--muted); font-size:11px; }
+    .card-bottom { display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:17px; gap:8px; }
+    .network-tag { font-size:10px; color:var(--soft); display:flex; align-items:center; gap:5px; }
+    .play-btn { color:#bdc9ff; font-size:12px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:7px; }
+    .play-btn:hover { color:white; }
+    .empty { grid-column:1/-1; border:1px dashed rgba(159,180,211,.24); border-radius:18px; padding:34px 20px; text-align:center; background:rgba(255,255,255,.018); }
+    .empty-icon { font-size:30px; margin-bottom:9px; }
+    .empty h3 { margin:0 0 7px; font-size:17px; }
+    .empty p { margin:0 auto 16px; color:var(--muted); font-size:12px; line-height:1.6; max-width:450px; }
+    .lower { display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-top:24px; }
+    .info-card { border:1px solid var(--line); border-radius:16px; background:rgba(17,23,34,.78); padding:17px; }
+    .info-title { font-size:12px; font-weight:850; letter-spacing:.11em; text-transform:uppercase; color:#b8c5e8; margin-bottom:12px; }
+    .step { display:flex; gap:10px; margin:10px 0; align-items:flex-start; }
+    .step-no { flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:7px; color:#b7c3ff; background:rgba(124,156,255,.14); font-size:11px; font-weight:850; }
+    .step p { margin:0; color:var(--muted); font-size:11px; line-height:1.55; }
+    .step strong { color:var(--text); }
+    .footer { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; border-top:1px solid var(--line); margin-top:25px; padding-top:16px; color:var(--soft); font-size:10px; }
+    .footer a { color:#aabaff; text-decoration:none; }
+    .modal-backdrop { position:fixed; inset:0; padding:18px; background:rgba(3,6,11,.74); backdrop-filter:blur(10px); display:none; align-items:center; justify-content:center; z-index:20; }
+    .modal-backdrop.open { display:flex; }
+    .modal { width:min(560px,100%); max-height:min(92vh,780px); overflow:auto; border:1px solid rgba(173,193,220,.2); border-radius:19px; background:#111824; box-shadow:0 30px 90px rgba(0,0,0,.6); padding:22px; }
+    .modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:17px; }
+    .modal-head h2 { margin:0; font-size:21px; letter-spacing:-.035em; }
+    .modal-head p { margin:6px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+    .close { width:32px; height:32px; border-radius:9px; border:1px solid var(--line); background:transparent; color:var(--muted); font-size:19px; }
+    .field { display:flex; flex-direction:column; gap:6px; margin:12px 0; }
+    .field label { color:#cbd5e5; font-size:11px; font-weight:750; }
+    .field input, .field select { width:100%; border:1px solid var(--line); outline:0; background:#0c121c; color:var(--text); border-radius:10px; padding:11px 12px; font-size:12px; }
+    .field small { color:var(--soft); font-size:10px; line-height:1.5; }
+    .field-row { display:grid; grid-template-columns:88px 1fr; gap:10px; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+    .notice { background:rgba(124,156,255,.08); border:1px solid rgba(124,156,255,.17); color:#bcc9ed; border-radius:11px; padding:11px; font-size:10px; line-height:1.55; margin-top:13px; }
+    .toast { position:fixed; z-index:30; bottom:20px; left:50%; transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#e9efff; color:#10182a; padding:10px 14px; border-radius:10px; font-size:12px; font-weight:800; box-shadow:var(--shadow); transition:.22s ease; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .hidden { display:none !important; }
+    @media(max-width:850px) { .hero { grid-template-columns:1fr; } .host-card { min-height:160px; } .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:590px) { .shell { width:calc(100% - 26px); padding-top:15px; } .topbar { align-items:flex-start; } .brand-name { font-size:13px; } .top-actions .pill { display:none; } .grid { grid-template-columns:1fr; } .section-head { align-items:flex-start; flex-direction:column; } .library-tools { width:100%; } .search { flex:1; width:auto; } .lower { grid-template-columns:1fr; } .hero { padding-top:23px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4.5 8.5h15a2 2 0 0 1 1.9 1.4l1.1 3.6a2.3 2.3 0 0 1-3.7 2.4l-2.5-2H7.7l-2.5 2a2.3 2.3 0 0 1-3.7-2.4l1.1-3.6a2 2 0 0 1 1.9-1.4Z" stroke="currentColor" stroke-width="1.7"/><path d="M7 10.5v4M5 12.5h4M16.3 11.5h.01M18.5 13.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+        <div><div class="brand-name">GAMEDECK</div><div class="brand-sub">PERSONAL STREAM LIBRARY</div></div>
+      </div>
+      <div class="top-actions">
+        <span class="pill"><span class="dot"></span> USB / BROWSER EDITION</span>
+        <button class="btn ghost" id="settingsBtn" type="button">⚙ Settings</button>
+        <button class="btn primary" id="addTopBtn" type="button">＋ Add game</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Your PC, one click away</div>
+        <h1>Pick a game.<br><span>Play from anywhere.</span></h1>
+        <p class="lead">A tiny Chromebook game shelf for your Windows gaming PC. Your games run on the PC; this page just remembers the launch links and opens the stream in Chrome.</p>
+      </div>
+      <aside class="host-card">
+        <div class="host-head">
+          <div><div class="host-label">Streaming host</div><h2 id="hostName">Your gaming PC</h2><p id="hostAddress">No PC address saved yet</p></div>
+          <div class="host-dot" id="hostStatus"><span class="dot"></span> SETUP NEEDED</div>
+        </div>
+        <div class="host-actions">
+          <button class="btn primary" type="button" id="openHostBtn">Open PC library ↗</button>
+          <button class="btn" type="button" id="editHostBtn">Set host</button>
+        </div>
+      </aside>
+    </section>
+
+    <section aria-labelledby="libraryTitle">
+      <div class="section-head">
+        <div><h2 id="libraryTitle">Your library</h2><p id="libraryCount">Your saved game shortcuts appear here.</p></div>
+        <div class="library-tools">
+          <input class="search" id="searchBox" type="search" placeholder="Search games…" aria-label="Search games">
+          <div class="network-switch" aria-label="Choose network">
+            <button type="button" data-network="home" class="active">⌂ Home Wi-Fi</button>
+            <button type="button" data-network="away">◎ Other Wi-Fi</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid" id="gameGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="lower">
+      <div class="info-card">
+        <div class="info-title">How it works</div>
+        <div class="step"><span class="step-no">1</span><p><strong>Windows PC:</strong> install MoonlightWeb. It captures and streams your PC; the Chromebook does not need a streaming app.</p></div>
+        <div class="step"><span class="step-no">2</span><p><strong>Add games on Windows:</strong> use MoonlightWeb Admin → Apps on this PC to add a game, program, or launcher.</p></div>
+        <div class="step"><span class="step-no">3</span><p><strong>Add shortcuts here:</strong> copy that game's “App shortcut…” link from MoonlightWeb and paste it into GameDeck.</p></div>
+      </div>
+      <div class="info-card">
+        <div class="info-title">Home & away networks</div>
+        <div class="step"><span class="step-no">⌂</span><p><strong>Home Wi-Fi:</strong> use the local PC shortcut when both devices are on the same home network.</p></div>
+        <div class="step"><span class="step-no">◎</span><p><strong>Other Wi-Fi:</strong> enable Internet Access in MoonlightWeb and use an app shortcut made from its remote entry link. Keep this separate from your local link.</p></div>
+        <div class="notice">The network switch chooses which saved link each game opens. Being physically close to the PC does not make two separate networks the same network.</div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>GAMEDECK · Single-file launcher · No Chromebook installation</span>
+      <span><button class="btn small ghost" id="exportBtn" type="button">Export library</button> <button class="btn small ghost" id="importBtn" type="button">Import library</button> <button class="btn small ghost" id="helpBtn" type="button">Quick help</button></span>
+    </footer>
+    <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+  </main>
+
+  <div class="modal-backdrop" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
+    <form class="modal" id="gameForm">
+      <div class="modal-head"><div><h2 id="gameModalTitle">Add a game</h2><p>Add a one-tap MoonlightWeb app shortcut. You can save separate links for home and away Wi-Fi.</p></div><button class="close" type="button" data-close="gameModal" aria-label="Close">×</button></div>
+      <input type="hidden" id="gameId">
+      <div class="field-row">
+        <div class="field"><label for="gameIcon">Icon</label><input id="gameIcon" maxlength="4" value="🎮" autocomplete="off"></div>
+        <div class="field"><label for="gameName">Game / app name</label><input id="gameName" maxlength="55" placeholder="e.g. Cyberpunk 2077" required></div>
+      </div>
+      <div class="field"><label for="gameCategory">Category</label><select id="gameCategory"><option>Action</option><option>Adventure</option><option>Racing</option><option>Strategy</option><option>RPG</option><option>Platformer</option><option>Launcher</option><option>Other</option></select></div>
+      <div class="field"><label for="homeLink">Home Wi-Fi app shortcut</label><input id="homeLink" type="url" placeholder="https://192.168.x.x/#…"><small>Copy this from the game card's “App shortcut…” menu while connected locally. You can leave this blank if you only use remote play.</small></div>
+      <div class="field"><label for="awayLink">Other Wi-Fi / remote app shortcut</label><input id="awayLink" type="url" placeholder="https://stream.moonlightweb.top/…#…"><small>Optional. Create this while using your MoonlightWeb remote entry link. It may be the same as your home link if both Wi-Fi networks share the same LAN.</small></div>
+      <div class="notice">GameDeck does not scan your PC or run EXE files. Add the actual game/app in MoonlightWeb on Windows first, then paste its generated shortcut link here. Your PIN is entered on the streaming page and is never stored in this file.</div>
+      <div class="modal-actions"><button class="btn" type="button" data-close="gameModal">Cancel</button><button class="btn primary" type="submit">Save game</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <form class="modal" id="settingsForm">
+      <div class="modal-head"><div><h2 id="settingsTitle">Host settings</h2><p>Save the main MoonlightWeb address for opening your PC's library.</p></div><button class="close" type="button" data-close="settingsModal" aria-label="Close">×</button></div>
+      <div class="field"><label for="hostLabelInput">PC name</label><input id="hostLabelInput" maxlength="40" placeholder="My gaming PC"></div>
+      <div class="field"><label for="hostUrlInput">MoonlightWeb host / remote entry URL</label><input id="hostUrlInput" type="url" placeholder="https://192.168.1.20 or https://stream.moonlightweb.top/…"><small>Use the LAN address at home or the entry URL shown by MoonlightWeb for remote access.</small></div>
+      <div class="notice">This address is only the “Open PC library” button. Each game uses its own exact app shortcut link.</div>
+      <div class="modal-actions"><button class="btn" type="button" data-close="settingsModal">Cancel</button><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal">
+      <div class="modal-head"><div><h2 id="helpTitle">Quick help</h2><p>What to do when a game shortcut is not opening.</p></div><button class="close" type="button" data-close="helpModal" aria-label="Close">×</button></div>
+      <div class="step"><span class="step-no">1</span><p>Install MoonlightWeb on the Windows PC and finish its first-run setup.</p></div>
+      <div class="step"><span class="step-no">2</span><p>Open <strong>https://localhost/admin</strong> on that PC. Under <strong>Apps on this PC</strong>, add the game by name and its Windows command or game executable path.</p></div>
+      <div class="step"><span class="step-no">3</span><p>Open the PC's MoonlightWeb page. On that app's card, open the menu and choose <strong>App shortcut…</strong>, then copy the link.</p></div>
+      <div class="step"><span class="step-no">4</span><p>Return to GameDeck → Add game and paste the copied link into the Home or Other Wi-Fi field.</p></div>
+      <div class="notice">If Chrome warns about a self-signed certificate on your own PC's LAN address, verify the address is your PC and proceed only for that trusted device. Never enter your admin password or PIN into GameDeck.</div>
+      <div class="modal-actions"><button class="btn primary" type="button" data-close="helpModal">Got it</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+      const STORE_KEY = 'gamedeck.library.v1';
+      const SETTINGS_KEY = 'gamedeck.settings.v1';
+      const NETWORK_KEY = 'gamedeck.network.v1';
+      const $ = (id) => document.getElementById(id);
+      // Some browsers restrict persistent storage for local file:// pages. Keep the launcher usable
+      // in that case; Export/Import remains available as a portable backup.
+      const memoryStore = new Map();
+      const store = {
+        getItem(key) { try { return localStorage.getItem(key); } catch { return memoryStore.get(key) ?? null; } },
+        setItem(key, value) { try { localStorage.setItem(key, value); } catch { memoryStore.set(key, String(value)); } }
+      };
+      let games = loadJson(STORE_KEY, []);
+      let settings = loadJson(SETTINGS_KEY, { hostName: 'Your gaming PC', hostUrl: '' });
+      let network = store.getItem(NETWORK_KEY) === 'away' ? 'away' : 'home';
+      let toastTimer;
+
+      function loadJson(key, fallback) {
+        try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
+        catch { return fallback; }
+      }
+      function persist() {
+        store.setItem(STORE_KEY, JSON.stringify(games));
+        store.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        store.setItem(NETWORK_KEY, network);
+      }
+      function safeUrl(value) {
+        try {
+          const url = new URL(String(value).trim());
+          return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+        } catch { return ''; }
+      }
+      function esc(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+      function toast(message) {
+        const node = $('toast'); node.textContent = message; node.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove('show'), 2200);
+      }
+      function showModal(id) { $(id).classList.add('open'); }
+      function closeModal(id) { $(id).classList.remove('open'); }
+      function chosenLink(game) { return network === 'away' ? (game.awayLink || game.homeLink) : (game.homeLink || game.awayLink); }
+      function render() {
+        $('hostName').textContent = settings.hostName || 'Your gaming PC';
+        $('hostAddress').textContent = settings.hostUrl || 'No PC address saved yet';
+        $('hostStatus').innerHTML = `<span class="dot"></span> ${settings.hostUrl ? 'HOST SAVED' : 'SETUP NEEDED'}`;
+        $('libraryCount').textContent = `${games.length} saved ${games.length === 1 ? 'shortcut' : 'shortcuts'} · ${network === 'home' ? 'Home Wi-Fi' : 'Other Wi-Fi'} selected`;
+        document.querySelectorAll('[data-network]').forEach(btn => btn.classList.toggle('active', btn.dataset.network === network));
+        const term = $('searchBox').value.trim().toLowerCase();
+        const filtered = games.filter(g => `${g.name} ${g.category}`.toLowerCase().includes(term));
+        const grid = $('gameGrid');
+        if (!filtered.length) {
+          grid.innerHTML = games.length ? `<div class="empty"><div class="empty-icon">⌕</div><h3>No matching games</h3><p>Try another search term.</p></div>` : `<div class="empty"><div class="empty-icon">🎮</div><h3>Your library is ready for games</h3><p>Add an app in MoonlightWeb on your Windows PC, copy its “App shortcut…” link, then add it here. Your games will show up as clickable cards.</p><button class="btn primary" id="emptyAddBtn" type="button">＋ Add your first game</button></div>`;
+          const emptyBtn = $('emptyAddBtn'); if (emptyBtn) emptyBtn.addEventListener('click', () => openGameForm());
+          return;
+        }
+        grid.innerHTML = filtered.map(game => {
+          const link = chosenLink(game);
+          const hasSelected = !!(network === 'away' ? game.awayLink : game.homeLink);
+          return `<article class="game-card">
+            <div class="card-top"><div class="game-icon">${esc(game.icon || '🎮')}</div><div class="game-actions">
+              <button class="icon-btn" type="button" title="Edit ${esc(game.name)}" aria-label="Edit ${esc(game.name)}" data-edit="${esc(game.id)}">✎</button>
+              <button class="icon-btn" type="button" title="Remove ${esc(game.name)}" aria-label="Remove ${esc(game.name)}" data-delete="${esc(game.id)}">×</button>
+            </div></div>
+            <div class="game-title">${esc(game.name)}</div><div class="game-meta">${esc(game.category || 'Other')}</div>
+            <div class="card-bottom"><span class="network-tag">${hasSelected ? (network === 'home' ? '⌂ Local shortcut' : '◎ Remote shortcut') : '↗ Using alternate link'}</span>
+            ${link ? `<a class="play-btn" href="${esc(link)}" target="_blank" rel="noopener noreferrer">PLAY NOW <span>↗</span></a>` : `<span class="play-btn" style="color:var(--warn)">ADD LINK</span>`}</div>
+          </article>`;
+        }).join('');
+        grid.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openGameForm(btn.dataset.edit)));
+        grid.querySelectorAll('[data-delete]').forEach(btn => btn.addEventListener('click', () => removeGame(btn.dataset.delete)));
+      }
+      function openGameForm(id) {
+        $('gameForm').reset(); $('gameId').value = '';
+        $('gameIcon').value = '🎮'; $('gameCategory').value = 'Action'; $('gameModalTitle').textContent = 'Add a game';
+        if (id) {
+          const g = games.find(item => item.id === id); if (!g) return;
+          $('gameId').value = g.id; $('gameIcon').value = g.icon || '🎮'; $('gameName').value = g.name;
+          $('gameCategory').value = g.category || 'Other'; $('homeLink').value = g.homeLink || ''; $('awayLink').value = g.awayLink || '';
+          $('gameModalTitle').textContent = 'Edit game';
+        }
+        showModal('gameModal'); $('gameName').focus();
+      }
+      function removeGame(id) {
+        const game = games.find(g => g.id === id); if (!game) return;
+        if (!confirm(`Remove “${game.name}” from this launcher? This does not uninstall the game from your PC.`)) return;
+        games = games.filter(g => g.id !== id); persist(); render(); toast('Game removed from this library');
+      }
+      function openHost() {
+        const url = safeUrl(settings.hostUrl);
+        if (!url) { openSettings(); toast('Set your PC address first'); return; }
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      function openSettings() {
+        $('hostLabelInput').value = settings.hostName || '';
+        $('hostUrlInput').value = settings.hostUrl || '';
+        showModal('settingsModal'); $('hostLabelInput').focus();
+      }
+      $('addTopBtn').addEventListener('click', () => openGameForm());
+      $('settingsBtn').addEventListener('click', openSettings);
+      $('editHostBtn').addEventListener('click', openSettings);
+      $('openHostBtn').addEventListener('click', openHost);
+      $('searchBox').addEventListener('input', render);
+      document.querySelectorAll('[data-network]').forEach(btn => btn.addEventListener('click', () => { network = btn.dataset.network; persist(); render(); }));
+      document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(backdrop.id); }));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(m => closeModal(m.id)); });
+
+      $('gameForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = $('gameId').value || (crypto.randomUUID ? crypto.randomUUID() : `g-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+        const homeRaw = $('homeLink').value.trim(), awayRaw = $('awayLink').value.trim();
+        const homeLink = homeRaw ? safeUrl(homeRaw) : '';
+        const awayLink = awayRaw ? safeUrl(awayRaw) : '';
+        if ((homeRaw && !homeLink) || (awayRaw && !awayLink)) { toast('Links must start with http:// or https://'); return; }
+        if (!homeLink && !awayLink) { toast('Paste at least one app shortcut link'); return; }
+        const entry = { id, icon: $('gameIcon').value.trim() || '🎮', name: $('gameName').value.trim(), category: $('gameCategory').value, homeLink, awayLink };
+        const index = games.findIndex(g => g.id === id);
+        if (index >= 0) games[index] = entry; else games.push(entry);
+        persist(); closeModal('gameModal'); render(); toast(index >= 0 ? 'Game updated' : 'Game added to library');
+      });
+      $('settingsForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const raw = $('hostUrlInput').value.trim(); const url = raw ? safeUrl(raw) : '';
+        if (raw && !url) { toast('Host address must start with http:// or https://'); return; }
+        settings = { hostName: $('hostLabelInput').value.trim() || 'Your gaming PC', hostUrl: url };
+        persist(); closeModal('settingsModal'); render(); toast('Host settings saved');
+      });
+      $('exportBtn').addEventListener('click', () => {
+        const payload = { app: 'GameDeck', version: 1, exportedAt: new Date().toISOString(), settings, games };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'gamedeck-library.json'; a.click(); URL.revokeObjectURL(url); toast('Library backup exported');
+      });
+      $('importBtn').addEventListener('click', () => $('importFile').click());
+      $('importFile').addEventListener('change', async e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (!data || !Array.isArray(data.games)) throw new Error('Invalid library file');
+          const incoming = data.games.filter(g => g && typeof g.name === 'string').map(g => ({
+            id: String(g.id || `g-${Date.now()}-${Math.random()}`), icon: String(g.icon || '🎮'), name: String(g.name).slice(0,55), category: String(g.category || 'Other'),
+            homeLink: safeUrl(g.homeLink || ''), awayLink: safeUrl(g.awayLink || '')
+          })).filter(g => g.homeLink || g.awayLink);
+          if (!confirm(`Import ${incoming.length} game shortcuts? This will replace the current library.`)) return;
+          games = incoming;
+          if (data.settings && typeof data.settings === 'object') settings = { hostName: String(data.settings.hostName || 'Your gaming PC'), hostUrl: safeUrl(data.settings.hostUrl || '') };
+          persist(); render(); toast('Library imported');
+        } catch (err) { toast('Could not read that library file'); }
+        e.target.value = '';
+      });
+      $('helpBtn').addEventListener('click', () => showModal('helpModal'));
+      render();
+    })();
+  </script>
+</body>
+</html>
